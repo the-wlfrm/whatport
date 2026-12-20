@@ -7,7 +7,8 @@ authors = [
 ]
 requires-python = "^3.12"
 dependencies = [
-    "logging (>=0.4.9.6,<0.5.0.0)"
+    "logging (>=0.4.9.6,<0.5.0.0)",
+    "scapy (>=2.8.0,<3.0.0)"
 ]
 
 
