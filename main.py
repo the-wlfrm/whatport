@@ -14,7 +14,24 @@ def ping_host(
                 return True
     return False
 
+def tcp_connection_scan(
+        host: str,
+        ports: int,
+        timeout: float = 1.0,
+):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            return "open" if sock.connect_ex((host, ports)) == 0 else "closed"
+    except socket.timeout:
+        return "filtered"
+    except OSError:
+        return "error"
 
+def syn_scan():...
+
+# Own scan
+...
 
 if __name__ == "__main__":
     app = argparse.ArgumentParser(
@@ -24,6 +41,7 @@ if __name__ == "__main__":
     app.add_argument("target", help="Цель (Host or IP)")
     app.add_argument("-sn", "--ping", action="store_true",
                      help="Только проверка, жив ли хост?")
+    app.add_argument("")
 
     args = app.parse_args()
 
