@@ -1,6 +1,15 @@
 import argparse
 import socket
 import sys
+import random
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+try:
+    from scapy.all import IP, TCP as TCPPacket, sr1, send, conf
+    SCAPY_AVAILABLE = True
+except ImportError:
+    SCAPY_AVAILABLE = False
 
 def ping_host(
         host: str,
@@ -16,19 +25,44 @@ def ping_host(
 
 def tcp_connection_scan(
         host: str,
-        ports: int,
+        port: int,
         timeout: float = 1.0,
 ):
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.settimeout(timeout)
-            return "open" if sock.connect_ex((host, ports)) == 0 else "closed"
+            return "open" if sock.connect_ex((host, port)) == 0 else "closed"
     except socket.timeout:
         return "filtered"
     except OSError:
         return "error"
 
-def syn_scan():...
+def syn_scan(
+        host: str,
+        port: int,
+        timeout: float = 2.0,
+):
+    try:
+        conf.verb = 0
+        src_port = random.randint(1024, 65535)
+        pkt = IP(dst=host) / TCPPacket(sport=src_port, dport=port, flags="S")
+        r = sr1(pkt, timeout=timeout, verbose=0)
+
+        if r is None:
+            return "filtered"
+        if r.haslayer(TCPPacket):
+            rf = r[TCPPacket].flags
+            if rf.S and rf.A:
+                send(IP(dst=host) / TCPPacket(
+                    sport=src_port, dport=port, flags="R",
+                    verbose=0
+                ))
+                return "open"
+            if rf.R:
+                return "closed"
+        return "filtered"
+    except Exception:
+        return "error"
 
 # Own scan
 ...
@@ -39,9 +73,12 @@ if __name__ == "__main__":
         epilog="Пример использования: python3 main.py 192.168.1.1 -p 22,80,443 -sV"
     )
     app.add_argument("target", help="Цель (Host or IP)")
+    app.add_argument("-sS", "--syn", action="store_true",
+                     help="SYN-скан (stealth, нужен root)")
     app.add_argument("-sn", "--ping", action="store_true",
                      help="Только проверка, жив ли хост?")
-    app.add_argument("")
+    app.add_argument("-Pn", "--no-ping", action="store_true",
+                     help="Все равно проверить")
 
     args = app.parse_args()
 
