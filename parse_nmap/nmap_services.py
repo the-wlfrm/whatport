@@ -4,7 +4,7 @@ import json
 def parse_nmap_services(
         filepath: str = "/opt/homebrew/share/nmap/nmap-services",
         # protocol_filter: str | None = None,
-        output_file: str = "nmap_services.json",
+        output_file: str = "conf/nmap_services.json",
 ):
     services = {}
     path = Path(filepath)
@@ -30,7 +30,9 @@ def parse_nmap_services(
             if service_name == "unknown":
                 continue
 
-            services[port_proto]= {
+            port, proto = port_proto.split("/")
+            services[port]= {
+                "protocol": proto,
                 "service": service_name,
                 "frequency": frequency_str,
             }

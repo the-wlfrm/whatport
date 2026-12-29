@@ -6,6 +6,7 @@ test*.py
 !.env.example
 *.pem
 *.key
+.venv
 
 .DS_Store
 .DS_Store?
