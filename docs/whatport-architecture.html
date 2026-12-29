@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .node { cursor: pointer; transition: opacity 180ms ease, transform 180ms ease; }
+    .node rect { transition: stroke 180ms ease, stroke-width 180ms ease, fill-opacity 180ms ease; }
+    .edge { transition: opacity 180ms ease, stroke 180ms ease, stroke-width 180ms ease; }
+    .edge-active { stroke-dasharray: 6 4; animation: flow 1.1s linear infinite; }
+    @keyframes flow { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- Compact single control row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Сценарии работы">
+        <button data-flow="tcp" class="flow-btn px-2.5 py-1 rounded border text-xs font-medium transition-colors">
+          TCP Connect + -sV
+        </button>
+        <button data-flow="syn" class="flow-btn px-2.5 py-1 rounded border text-xs font-medium transition-colors">
+          SYN Scan (-sS)
+        </button>
+        <button data-flow="sync" class="flow-btn px-2.5 py-1 rounded border text-xs font-medium transition-colors">
+          Offline DB Sync
+        </button>
+      </div>
+      <span class="text-[var(--muted-foreground)] text-xs">Кликните на узел для деталей</span>
+    </div>
+
+    <!-- Responsive SVG diagram -->
+    <div class="w-full overflow-x-auto">
+      <svg id="arch-svg" viewBox="0 0 760 255" class="w-full min-w-[640px] h-auto block select-none" role="img" aria-label="Архитектура whatport">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted-foreground)" />
+          </marker>
+          <marker id="arrow-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--primary)" />
+          </marker>
+        </defs>
+
+        <!-- Edges -->
+        <g id="edges" fill="none" stroke-width="1.6">
+          <path id="e-cli-ping"   class="edge" d="M 136 52 L 176 52" />
+          <path id="e-ping-pool"  class="edge" d="M 306 52 L 346 52" />
+          <path id="e-pool-tcp"   class="edge" d="M 480 38 C 504 38, 504 36, 526 36" />
+          <path id="e-pool-syn"   class="edge" d="M 480 66 C 504 66, 504 104, 526 104" />
+          <path id="e-tcp-grab"   class="edge" d="M 674 36 C 708 36, 708 168, 674 168" />
+          <path id="e-syn-grab"   class="edge" d="M 674 104 C 696 104, 696 168, 674 168" />
+          <path id="e-grab-ban"   class="edge" d="M 526 176 L 480 176" />
+          <path id="e-grab-json"  class="edge" d="M 560 202 C 560 232, 310 232, 310 202" />
+          <path id="e-pool-json"  class="edge" d="M 413 84 L 413 122 L 241 122 L 241 146" />
+          <path id="e-parse-json" class="edge" d="M 136 176 L 176 176" />
+        </g>
+
+        <!-- Nodes -->
+        <g id="nodes">
+          <!-- Row 1: Runtime Pipeline -->
+          <g class="node" data-id="cli" transform="translate(8, 22)">
+            <rect width="128" height="60" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="64" y="25" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">CLI &amp; DNS</text>
+            <text x="64" y="44" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">main.py</text>
+          </g>
+
+          <g class="node" data-id="ping" transform="translate(176, 22)">
+            <rect width="130" height="60" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="65" y="25" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">Host Discovery</text>
+            <text x="65" y="44" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">ping_host()</text>
+          </g>
+
+          <g class="node" data-id="pool" transform="translate(346, 22)">
+            <rect width="134" height="60" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="67" y="25" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">ThreadPool</text>
+            <text x="67" y="44" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">scan_host()</text>
+          </g>
+
+          <g class="node" data-id="tcp" transform="translate(526, 8)">
+            <rect width="148" height="54" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="74" y="24" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">TCP Connect</text>
+            <text x="74" y="42" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">socket.connect_ex</text>
+          </g>
+
+          <g class="node" data-id="syn" transform="translate(526, 76)">
+            <rect width="148" height="54" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="74" y="24" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">SYN Scan (-sS)</text>
+            <text x="74" y="42" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">scapy sr1 / RST</text>
+          </g>
+
+          <!-- Row 2: Detection & Offline Sync -->
+          <g class="node" data-id="grab" transform="translate(526, 146)">
+            <rect width="148" height="56" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="74" y="24" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">Banner &amp; Detect</text>
+            <text x="74" y="43" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">banner_grabbing()</text>
+          </g>
+
+          <g class="node" data-id="banner" transform="translate(346, 146)">
+            <rect width="134" height="56" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="67" y="24" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">16 Regex Rules</text>
+            <text x="67" y="43" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">conf/banner.py</text>
+          </g>
+
+          <g class="node" data-id="json" transform="translate(176, 146)">
+            <rect width="134" height="56" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="67" y="24" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">Nmap DB (6 520)</text>
+            <text x="67" y="43" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">nmap_services.json</text>
+          </g>
+
+          <g class="node" data-id="parser" transform="translate(8, 146)">
+            <rect width="128" height="56" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="64" y="24" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--foreground)">Nmap Parser</text>
+            <text x="64" y="43" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">parse_nmap/*.py</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Compact Node Inspector -->
+    <div id="inspector" class="pt-2 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="ins-title" class="font-semibold text-[var(--foreground)]"></span>
+          <code id="ins-file" class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)] font-mono text-[var(--code-foreground)]"></code>
+        </div>
+        <p id="ins-desc" class="text-[var(--muted-foreground)] mt-1 leading-snug"></p>
+      </div>
+      <div id="ins-links" class="shrink-0 text-[var(--muted-foreground)] font-mono"></div>
+    </div>
+  </div>
+
+  <script>
+    const NODES = {
+      cli: {
+        title: 'CLI, DNS & парсинг портов',
+        file: 'main.py (__main__)',
+        desc: 'Разбирает аргументы argparse (-p, -T, -t, -sS, -sV, -sn, -Pn), резолвит домен через socket.gethostbyname() и раскладывает диапазоны через parse_ports().',
+        links: '→ ping_host()'
+      },
+      ping: {
+        title: 'Проверка доступности хоста',
+        file: 'main.py :: ping_host()',
+        desc: 'Выполняет TCP connect_ex() к портам 80, 443, 22, 445. С флагом -sn сразу завершает работу; с -Pn шаг пропускается.',
+        links: 'CLI → ThreadPool'
+      },
+      pool: {
+        title: 'Многопоточный диспетчер',
+        file: 'main.py :: scan_host()',
+        desc: 'Загружает conf/nmap_services.json через load_services() и запускает пул ThreadPoolExecutor (по умолчанию 100 потоков), выводя открытые порты по мере готовности.',
+        links: '→ TCP / SYN, ← JSON'
+      },
+      tcp: {
+        title: 'TCP Connect сканирование',
+        file: 'main.py :: tcp_connection_scan()',
+        desc: 'Режим по умолчанию без прав root. Полное TCP-рукопожатие через стандартный socket.connect_ex().',
+        links: 'ThreadPool → Banner'
+      },
+      syn: {
+        title: 'TCP SYN сканирование (-sS)',
+        file: 'main.py :: syn_scan()',
+        desc: 'Отправляет сырой SYN-пакет через scapy.sr1; при SYN+ACK шлёт RST и помечает порт open. Если scapy не установлен — откат на TCP Connect.',
+        links: 'ThreadPool → Banner'
+      },
+      grab: {
+        title: 'Banner Grabbing и определение',
+        file: 'main.py :: banner_grabbing() / detect_service()',
+        desc: 'Для open-портов при -sV шлёт HEAD / HTTP/1.1 (веб-порты) или CRLF, читает до 2048 байт (обрезает до 200) и передаёт в identify_service() с fallback на JSON.',
+        links: '→ banner.py, → JSON'
+      },
+      banner: {
+        title: 'Сигнатуры баннеров (16 правил)',
+        file: 'conf/banner.py :: identify_service()',
+        desc: 'Последовательно проверяет баннер по BANNER_PATTERNS: SSH, VNC, Telnet, HTTP (+Server), SMTP, FTP, POP3, IMAP, MySQL, Redis, MongoDB, PostgreSQL, Memcached, SMB.',
+        links: '← detect_service()'
+      },
+      json: {
+        title: 'Словарь сервисов Nmap',
+        file: 'conf/nmap_services.json',
+        desc: 'Локальный справочник из 6 520 записей вида port → {protocol, service, frequency}. Используется как дефолт и fallback при неизвестном баннере.',
+        links: '← parse_nmap, → scan_host'
+      },
+      parser: {
+        title: 'Офлайн-конвертер базы Nmap',
+        file: 'parse_nmap/nmap_services.py',
+        desc: 'Парсит системный файл /opt/homebrew/share/nmap/nmap-services (или путь Linux), отфильтровывает unknown и пересобирает conf/nmap_services.json.',
+        links: '→ nmap_services.json'
+      }
+    };
+
+    const FLOWS = {
+      tcp: {
+        nodes: ['cli', 'ping', 'pool', 'tcp', 'grab', 'banner', 'json'],
+        edges: ['e-cli-ping', 'e-ping-pool', 'e-pool-tcp', 'e-tcp-grab', 'e-grab-ban', 'e-grab-json', 'e-pool-json'],
+        defaultNode: 'pool'
+      },
+      syn: {
+        nodes: ['cli', 'ping', 'pool', 'syn', 'grab', 'banner', 'json'],
+        edges: ['e-cli-ping', 'e-ping-pool', 'e-pool-syn', 'e-syn-grab', 'e-grab-ban', 'e-grab-json', 'e-pool-json'],
+        defaultNode: 'syn'
+      },
+      sync: {
+        nodes: ['parser', 'json'],
+        edges: ['e-parse-json'],
+        defaultNode: 'parser'
+      }
+    };
+
+    let activeFlow = 'tcp';
+    let selectedNode = 'pool';
+
+    function render() {
+      const flow = FLOWS[activeFlow];
+
+      document.querySelectorAll('.flow-btn').forEach(btn => {
+        const isActive = btn.dataset.flow === activeFlow;
+        btn.style.background = isActive ? 'var(--primary)' : 'var(--card)';
+        btn.style.color = isActive ? 'var(--primary-foreground)' : 'var(--foreground)';
+        btn.style.borderColor = isActive ? 'var(--primary)' : 'var(--card-border)';
+      });
+
+      document.querySelectorAll('.node').forEach(el => {
+        const id = el.dataset.id;
+        const inFlow = flow.nodes.includes(id);
+        const isSel = id === selectedNode;
+        el.style.opacity = inFlow || isSel ? '1' : '0.32';
+        const rect = el.querySelector('rect');
+        rect.setAttribute('stroke', isSel ? 'var(--primary)' : inFlow ? 'var(--foreground)' : 'var(--border)');
+        rect.setAttribute('stroke-width', isSel ? '2.4' : '1.4');
+      });
+
+      document.querySelectorAll('.edge').forEach(el => {
+        const inFlow = flow.edges.includes(el.id);
+        el.style.opacity = inFlow ? '1' : '0.2';
+        el.setAttribute('stroke', inFlow ? 'var(--primary)' : 'var(--muted-foreground)');
+        el.setAttribute('marker-end', inFlow ? 'url(#arrow-active)' : 'url(#arrow)');
+        el.classList.toggle('edge-active', inFlow);
+      });
+
+      const info = NODES[selectedNode];
+      document.getElementById('ins-title').textContent = info.title;
+      document.getElementById('ins-file').textContent = info.file;
+      document.getElementById('ins-desc').textContent = info.desc;
+      document.getElementById('ins-links').textContent = info.links;
+    }
+
+    document.querySelectorAll('.flow-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFlow = btn.dataset.flow;
+        selectedNode = FLOWS[activeFlow].defaultNode;
+        render();
+      });
+    });
+
+    document.querySelectorAll('.node').forEach(el => {
+      el.addEventListener('click', () => {
+        selectedNode = el.dataset.id;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
