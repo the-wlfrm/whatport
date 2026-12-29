@@ -79,8 +79,12 @@ BANNER_PATTERNS: list[PatternRule] = [
 ]
 
 
-def identify_service(banner: str) -> str:
-  for pattern, formatter in BANNER_PATTERNS:
-    if match := pattern.search(banner):
-      return formatter(match)
-  return "unknown"
+def identify_service(banner: str | None) -> str | None:
+    if not banner:
+        return None
+    for pattern, formatter in BANNER_PATTERNS:
+        if match := pattern.search(banner):
+          return formatter(match)
+    return None
+
+
