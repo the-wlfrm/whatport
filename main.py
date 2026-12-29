@@ -1,8 +1,11 @@
+import json
 import argparse
 import socket
 import sys
 import random
+from json import JSONDecodeError
 
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 try:
@@ -10,6 +13,20 @@ try:
     SCAPY_AVAILABLE = True
 except ImportError:
     SCAPY_AVAILABLE = False
+
+def load_services():
+    file_path = Path("parse_nmap/nmap_services.json")
+    try:
+        with file_path.open("r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data
+    except FileNotFoundError:
+        print("Файл не найден...")
+        return {}
+    except JSONDecodeError:
+        print("Файл поврежден...")
+        return {}
+
 
 def ping_host(
         host: str,
@@ -64,6 +81,24 @@ def syn_scan(
     except Exception:
         return "error"
 
+def banner_grabbing(
+        host: str,
+        port: int,
+        timeout: float = 2.0,
+):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            sock.connect((host, port))
+            if port in (80, 443, 8000, 8080, 8443, 8888):
+                sock.sendall(b'HEAD / HTTP/1.1\r\nHost: ' + host.encode() + b'\r\n\r\n')
+            else:
+                sock.sendall(b'\r\n')
+            data = sock.recv(2048)
+            return data.decode("utf-8", errors="ignore").strip()[:200]
+    except Exception:
+        return None
+
 # Own scan
 ...
 
@@ -75,6 +110,8 @@ if __name__ == "__main__":
     app.add_argument("target", help="Цель (Host or IP)")
     app.add_argument("-sS", "--syn", action="store_true",
                      help="SYN-скан (stealth, нужен root)")
+    app.add_argument("-sV", "--script=banner", action="store_true",
+                     help="Banner grabbing: узнать используемый сервис")
     app.add_argument("-sn", "--ping", action="store_true",
                      help="Только проверка, жив ли хост?")
     app.add_argument("-Pn", "--no-ping", action="store_true",
