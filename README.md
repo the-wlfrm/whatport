@@ -18,7 +18,7 @@
 - Python >= 3.12
 - scapy >= 2.8.0 (нужен только для режима -sS; для TCP Connect хватает стандартной библиотеки)
 - Права root / администратора для SYN-сканирования (-sS)
-=======
+  
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![Poetry](https://img.shields.io/badge/Poetry-2.x-60A5FA?logo=poetry&logoColor=white)
 ![Scapy](https://img.shields.io/badge/Scapy-2.8%2B%20(optional)-2E7D32)
@@ -127,7 +127,7 @@ pip install scapy
 Запускайте скрипт из корня репозитория, чтобы корректно загружался файл conf/nmap_services.json.
 
 python3 main.py <target> [опции]
-=======
+
 ```bash
 git clone https://github.com/the-wlfrm/whatport.git
 cd whatport
@@ -276,7 +276,6 @@ python3 parse_nmap/nmap_services.py
 ## Дисклеймер
 
 Учебный инструмент. Сканируйте только те хосты и сети, которыми владеете или на проверку которых получили явное разрешение.
-=======
 ```
 
 ---
