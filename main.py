@@ -2,11 +2,15 @@ import json
 import argparse
 import socket
 import sys
+import re
 import random
 from json import JSONDecodeError
 
 from pathlib import Path
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from conf.banner import identify_service
 
 try:
     from scapy.all import IP, TCP as TCPPacket, sr1, send, conf
@@ -15,7 +19,7 @@ except ImportError:
     SCAPY_AVAILABLE = False
 
 def load_services():
-    file_path = Path("parse_nmap/nmap_services.json")
+    file_path = Path("conf/nmap_services.json")
     try:
         with file_path.open("r", encoding="utf-8") as f:
             data = json.load(f)
@@ -98,6 +102,15 @@ def banner_grabbing(
             return data.decode("utf-8", errors="ignore").strip()[:200]
     except Exception:
         return None
+
+def detect_service(port: int, banner):
+    services = load_services()
+    port_str = str(port)
+    if services[port_str]:
+        service = identify_service(banner)
+        return service
+    else:
+        return "unknown"
 
 # Own scan
 ...
